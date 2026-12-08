@@ -1,6 +1,8 @@
-// One frame of input for a jet. Kept small so it can be sent over the network.
+using Unity.Netcode;
+
+// One frame of input for a jet. Plain floats, so it goes over the network as raw bytes.
 [System.Serializable]
-public struct JetControls
+public struct JetControls : INetworkSerializeByMemcpy
 {
     public float Pitch;      // -1..1, positive = nose down
     public float Roll;       // -1..1, positive = roll right

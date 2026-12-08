@@ -1,53 +1,113 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Drives the main menu: remembers the player's name and starts the game.
+/// Drives the main menu: remembers the player's name and runs the online lobby.
 /// </summary>
 public class MainMenu : MonoBehaviour
 {
     private const string PlayerNameKey = "PlayerName";
-    private const string DefaultPlayerName = "Pilot";
 
-    [SerializeField] private InputField nameField;
-    [SerializeField] private Button playButton;
     [SerializeField] private string gameSceneName = "TestTrack";
 
-    /// <summary>The name the player entered, or "Pilot" if they left it blank.</summary>
-    public static string PlayerName => PlayerPrefs.GetString(PlayerNameKey, DefaultPlayerName);
+    [Header("Main panel")]
+    [SerializeField] private GameObject mainPanel;
+    [SerializeField] private InputField nameField;
+    [SerializeField] private Button hostButton;
+    [SerializeField] private InputField joinCodeField;
+    [SerializeField] private Button joinButton;
+
+    [Header("Lobby panel")]
+    [SerializeField] private GameObject lobbyPanel;
+    [SerializeField] private Text lobbyCodeText;
+    [SerializeField] private Button copyCodeButton;
+    [SerializeField] private Text playersText;
+    [SerializeField] private Button startButton;
+    [SerializeField] private Text waitingText;
+    [SerializeField] private Button leaveButton;
+
+    [SerializeField] private Text statusText;
+
+    private bool busy;
+
+    private bool HasJoinCode => !string.IsNullOrWhiteSpace(joinCodeField.text);
 
     private void Awake()
     {
         nameField.text = PlayerPrefs.GetString(PlayerNameKey, string.Empty);
-        playButton.onClick.AddListener(Play);
-        nameField.onSubmit.AddListener(OnNameSubmitted);
+        joinCodeField.onSubmit.AddListener(_ => Join());
+        joinCodeField.onValidateInput = (_, _, c) => char.ToUpperInvariant(c); // lobby codes are upper case
+        hostButton.onClick.AddListener(() => Run(() => NetSession.HostAsync(SaveName())));
+        joinButton.onClick.AddListener(Join);
+        copyCodeButton.onClick.AddListener(() => GUIUtility.systemCopyBuffer = NetSession.Session?.Code);
+        startButton.onClick.AddListener(() => Run(() => NetSession.StartRaceAsync(gameSceneName)));
+        leaveButton.onClick.AddListener(NetSession.Leave);
     }
 
-    private void OnDestroy()
+    // Lobby state changes arrive from the Sessions SDK at any time, so just mirror it every frame.
+    private void Update()
     {
-        if (playButton != null)
+        var session = NetSession.Session;
+        mainPanel.SetActive(session == null);
+        lobbyPanel.SetActive(session != null);
+
+        hostButton.interactable = !busy;
+        joinButton.interactable = !busy && HasJoinCode;
+        if (session == null)
         {
-            playButton.onClick.RemoveListener(Play);
+            return;
         }
 
-        if (nameField != null)
+        lobbyCodeText.text = session.Code;
+        playersText.text = string.Join("\n", session.Players.Select(NetSession.NameOf))
+            + $"\n<color=#8FA3C2>{session.PlayerCount}/{NetSession.MaxPlayers} pilots</color>";
+        startButton.gameObject.SetActive(session.IsHost);
+        startButton.interactable = !busy;
+        waitingText.gameObject.SetActive(!session.IsHost);
+    }
+
+    private void Join()
+    {
+        if (HasJoinCode)
         {
-            nameField.onSubmit.RemoveListener(OnNameSubmitted);
+            Run(() => NetSession.JoinAsync(joinCodeField.text, SaveName()));
         }
     }
 
-    private void OnNameSubmitted(string _)
+    private async void Run(Func<Task> action)
     {
-        Play();
+        busy = true;
+        statusText.text = string.Empty;
+        try
+        {
+            await action();
+        }
+        catch (Exception e)
+        {
+            // Bad code, full or locked lobby, no internet, Relay/Lobby not enabled in the dashboard...
+            Debug.LogException(e);
+            if (statusText != null) // the menu may be gone by now
+            {
+                statusText.text = e.Message;
+            }
+
+            NetSession.Leave();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 
-    private void Play()
+    private string SaveName()
     {
         string enteredName = nameField.text.Trim();
-        PlayerPrefs.SetString(PlayerNameKey, string.IsNullOrEmpty(enteredName) ? DefaultPlayerName : enteredName);
+        string playerName = string.IsNullOrEmpty(enteredName) ? NetSession.DefaultPlayerName : enteredName;
+        PlayerPrefs.SetString(PlayerNameKey, playerName);
         PlayerPrefs.Save();
-
-        SceneManager.LoadScene(gameSceneName);
+        return playerName;
     }
 }
