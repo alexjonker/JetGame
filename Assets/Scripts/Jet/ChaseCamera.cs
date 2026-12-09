@@ -21,6 +21,7 @@ public class ChaseCamera : MonoBehaviour
     private InputAction stickLook;
     private Quaternion followRotation;
     private Vector2 lookAngles;
+    private Vector2 mouseTargetAngles;
     private float lastMouseLookTime;
 
     public Transform Target
@@ -88,17 +89,28 @@ public class ChaseCamera : MonoBehaviour
             lastMouseLookTime = Time.time;
         }
 
+        bool mouseActive = stick == Vector2.zero && Time.time - lastMouseLookTime < recenterDelay;
         Vector2 targetAngles = Vector2.zero;
         if (stick != Vector2.zero)
         {
             targetAngles = Vector2.Scale(stick, maxLookAngles);
         }
-        else if (Time.time - lastMouseLookTime < recenterDelay)
+        else if (mouseActive)
         {
-            targetAngles = Vector2.Min(maxLookAngles, Vector2.Max(-maxLookAngles, lookAngles + mouse * mouseSensitivity));
+            mouseTargetAngles += mouse * mouseSensitivity; // yaw is unlimited so the mouse can spin all the way round
+            mouseTargetAngles.y = Mathf.Clamp(mouseTargetAngles.y, -maxLookAngles.y, maxLookAngles.y);
+            targetAngles = mouseTargetAngles;
+        }
+        else
+        {
+            lookAngles.x = Mathf.DeltaAngle(0f, lookAngles.x); // wrap to ±180 so recentering takes the short way
         }
 
         lookAngles = Vector2.Lerp(lookAngles, targetAngles, Blend(lookSharpness));
+        if (!mouseActive)
+        {
+            mouseTargetAngles = lookAngles;
+        }
     }
 
     private void PlaceCamera()
