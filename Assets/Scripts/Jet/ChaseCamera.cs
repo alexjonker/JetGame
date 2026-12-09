@@ -12,7 +12,7 @@ public class ChaseCamera : MonoBehaviour
 
     [Header("Look Around")]
     [SerializeField] private Vector2 maxLookAngles = new Vector2(180f, 60f);
-    [SerializeField] private float mouseSensitivity = 0.15f;
+    [SerializeField] private float mouseSensitivity = 1.5f;
     [Tooltip("Seconds without moving the mouse before the view returns behind the jet.")]
     [SerializeField] private float recenterDelay = 1.5f;
     [SerializeField] private float lookSharpness = 10f;
