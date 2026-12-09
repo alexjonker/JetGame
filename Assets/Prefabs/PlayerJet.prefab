@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 1843197540183847637}
   - component: {fileID: 4154835596088734068}
   - component: {fileID: 2808073271819294547}
+  - component: {fileID: 7310452896631870021}
   m_Layer: 0
   m_Name: PlayerJet
   m_TagString: Untagged
@@ -336,6 +337,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetJet
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &7310452896631870021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2099631643}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2408d045d8099df4699d20544fa2969e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::JetDeath
+  ShowTopMostFoldoutHeaderGroup: 1
+  explosionPrefab: {fileID: 705308331553312647, guid: c2edd7542ce496b7b98ee1cfee5efcdb, type: 3}
+  respawnDelay: 3
 --- !u!1001 &247350461
 PrefabInstance:
   m_ObjectHideFlags: 0

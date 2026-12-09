@@ -44,7 +44,7 @@ public class TrackSpawner : MonoBehaviour
     // Called for the local player's jet, once it spawns on the network.
     public void Adopt(JetController jet)
     {
-        jet.Crashed += Respawn;
+        jet.GetComponent<JetDeath>().Died += Respawn;
         Respawn(jet);
     }
 
