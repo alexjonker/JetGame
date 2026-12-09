@@ -30,6 +30,8 @@ public static class BuildAll
         });
         bool ok = report.summary.result == BuildResult.Succeeded;
         Debug.Log($"{target} build {report.summary.result}: {path}");
+        string burstDebug = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + "_BurstDebugInformation_DoNotShip");
+        if (Directory.Exists(burstDebug)) Directory.Delete(burstDebug, true);
         return ok;
     }
 }
